@@ -83,6 +83,33 @@ function scheduleRawDataRevalidation(currentData) {
 }
 
 /**
+ * Re-fetch raw market data from the backend bypassing client cache,
+ * WITHOUT passing ?refresh=true (so periodic polling doesn't force live scrapes on every open tab).
+ */
+export async function revalidateRawData() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/audits/analysis/raw-data`);
+    if (!res.ok) return memoryCache.rawData;
+    const freshData = await res.json();
+    if (freshData && (freshData.llms || freshData.categories)) {
+      const current = memoryCache.rawData;
+      const changed = !current ||
+        freshData.fetched_at !== current.fetched_at ||
+        (freshData.llms?.length || 0) !== (current.llms?.length || 0) ||
+        (freshData.categories?.overall?.length || 0) !== (current.categories?.overall?.length || 0);
+      memoryCache.rawData = freshData;
+      safeSetStorage('audex_raw_data', { data: freshData, savedAt: Date.now() });
+      if (changed && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('audex_raw_data_updated', { detail: freshData }));
+      }
+    }
+    return freshData;
+  } catch {
+    return memoryCache.rawData;
+  }
+}
+
+/**
  * Get raw market data with request deduplication, Stale-While-Revalidate caching,
  * and automatic background live synchronization.
  */

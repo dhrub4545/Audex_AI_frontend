@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useDeferredValue, useRef } from 'react';
 import { API_BASE_URL } from '../config';
-import { getCachedRawData } from '../utils/dataCache';
+import { getCachedRawData, revalidateRawData } from '../utils/dataCache';
 import { Trophy, TrendingUp, Database, Zap, Sparkles, Image, Video, Check, ChevronDown, Info, Sliders, Eye, ArrowRight, ArrowLeft, Home, Search, Crosshair, Activity, Sparkle, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import {
   OpenAI,
@@ -555,7 +555,7 @@ export default function MarketIntelView({ onNavigateToView, renderCoinDropdown }
       const now = Date.now();
       if (now - lastCheckTime >= 2 * 60 * 1000) {
         lastCheckTime = now;
-        getCachedRawData(true)
+        revalidateRawData()
           .then(data => {
             if (data) setIntelData(data);
           })
